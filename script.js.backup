@@ -1,0 +1,1026 @@
+﻿
+/* =========================================
+   QR STUDIO - COMPLETE JAVASCRIPT
+========================================= */
+
+
+/* =========================================
+   1. DOM ELEMENTS
+========================================= */
+
+const qrText = document.getElementById("qrText");
+const qrColor = document.getElementById("qrColor");
+const qrBackground = document.getElementById("qrBackground");
+const qrType = document.getElementById("qrType");
+
+const dotStyle = document.getElementById("dotStyle");
+const cornerStyle = document.getElementById("cornerStyle");
+const qrSize = document.getElementById("qrSize");
+const qrTemplate = document.getElementById("qrTemplate");
+
+const logoText = document.getElementById("logoText");
+const logoUpload = document.getElementById("logoUpload");
+const removeLogoBtn = document.getElementById("removeLogoBtn");
+
+const qrResult = document.getElementById("qrResult");
+const generateBtn = document.getElementById("generateBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+
+const message = document.getElementById("message");
+const previewText = document.getElementById("previewText");
+
+const downloadFormat = document.getElementById("downloadFormat");
+
+const historyList = document.getElementById("historyList");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+const totalQRCount = document.getElementById("totalQRCount");
+
+const navLinks = document.querySelectorAll(".nav-link");
+const pages = document.querySelectorAll(".page-section");
+
+const pageTitle = document.getElementById("pageTitle");
+const pageSubtitle = document.getElementById("pageSubtitle");
+
+const openGeneratorBtn = document.getElementById("openGeneratorBtn");
+
+
+/* =========================================
+   2. GLOBAL VARIABLES
+========================================= */
+
+const HISTORY_KEY = "qrStudioHistory";
+
+let currentQR = null;
+let uploadedLogo = null;
+
+
+/* =========================================
+   3. MESSAGE FUNCTION
+========================================= */
+
+function showMessage(text, color = "#43876a") {
+
+    message.textContent = text;
+    message.style.color = color;
+
+}
+
+
+/* =========================================
+   4. QR DATA VALIDATION
+========================================= */
+
+function getQRData(text, type) {
+
+    if (type === "whatsapp") {
+
+        const number = text.replace(/[\s+\-()]/g, "");
+
+        if (!/^\d{8,15}$/.test(number)) {
+            throw new Error(
+                "Enter valid WhatsApp number with country code."
+            );
+        }
+
+        return "https://wa.me/" + number;
+
+    }
+
+
+    if (type === "phone") {
+
+        const number = text.replace(/[\s\-()]/g, "");
+
+        if (!/^\+?\d{8,15}$/.test(number)) {
+            throw new Error("Enter valid phone number.");
+        }
+
+        return "tel:" + number;
+
+    }
+
+
+    if (type === "email") {
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+            throw new Error("Enter valid email address.");
+        }
+
+        return "mailto:" + text;
+
+    }
+
+    return text;
+
+}
+
+
+/* =========================================
+   5. CREATE TEXT LOGO
+========================================= */
+
+function createTextLogo(name) {
+
+    const safeName = name
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+
+    const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="160" height="160"
+         viewBox="0 0 160 160">
+
+        <rect width="160" height="160"
+              rx="28" fill="#ffffff"/>
+
+        <text x="80" y="85"
+              text-anchor="middle"
+              dominant-baseline="middle"
+              font-family="Arial"
+              font-size="42"
+              font-weight="bold"
+              fill="#26374A">${safeName}</text>
+
+    </svg>`;
+
+    return "data:image/svg+xml;base64," +
+        btoa(unescape(encodeURIComponent(svg)));
+
+}
+
+
+/* =========================================
+   6. GET BRANDING
+========================================= */
+
+function getBranding() {
+
+    if (uploadedLogo) {
+        return uploadedLogo;
+    }
+
+    const name = logoText.value.trim();
+
+    if (name) {
+        return createTextLogo(name);
+    }
+
+    return "";
+
+}
+
+
+/* =========================================
+   7. LOGO UPLOAD
+========================================= */
+
+logoUpload.addEventListener("change", function () {
+
+    const file = logoUpload.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+
+        showMessage(
+            "Please select PNG, JPG or WebP.",
+            "#dc5555"
+        );
+
+        logoUpload.value = "";
+        return;
+
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+
+        showMessage(
+            "Logo size must be below 2 MB.",
+            "#dc5555"
+        );
+
+        logoUpload.value = "";
+        return;
+
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+
+        uploadedLogo = event.target.result;
+
+        logoText.value = "";
+
+        showMessage(
+            "Logo uploaded successfully. Generate QR to apply it.",
+            "#43876a"
+        );
+
+    };
+
+    reader.onerror = function () {
+
+        showMessage(
+            "Unable to read image.",
+            "#dc5555"
+        );
+
+    };
+
+    reader.readAsDataURL(file);
+
+});
+
+
+/* =========================================
+   8. REMOVE LOGO
+========================================= */
+
+removeLogoBtn.addEventListener("click", function () {
+
+    uploadedLogo = null;
+
+    logoUpload.value = "";
+    logoText.value = "";
+
+    if (currentQR) {
+        generateQR();
+    }
+
+    showMessage(
+        "Center branding removed.",
+        "#43876a"
+    );
+
+});
+
+
+/* =========================================
+   9. GENERATE QR CODE
+========================================= */
+
+function generateQR() {
+
+    const text = qrText.value.trim();
+
+    if (!text) {
+
+        showMessage(
+            "Please enter your information!",
+            "#dc5555"
+        );
+
+        return;
+
+    }
+
+    if (typeof QRCodeStyling === "undefined") {
+
+        showMessage(
+            "QR library failed to load.",
+            "#dc5555"
+        );
+
+        return;
+
+    }
+
+    let qrData;
+
+    try {
+
+        qrData = getQRData(text, qrType.value);
+
+    } catch (error) {
+
+        showMessage(error.message, "#dc5555");
+        return;
+
+    }
+
+    const color = qrColor.value;
+    const background = qrBackground.value;
+    const size = Number(qrSize.value);
+
+    const branding = getBranding();
+
+    qrResult.innerHTML = "";
+
+    try {
+
+        currentQR = new QRCodeStyling({
+
+            width: size,
+            height: size,
+
+            type: "canvas",
+
+            data: qrData,
+
+            margin: 15,
+
+            qrOptions: {
+                errorCorrectionLevel: "H"
+            },
+
+            image: branding || undefined,
+
+            imageOptions: {
+                hideBackgroundDots: true,
+                imageSize: 0.22,
+                margin: 5,
+                crossOrigin: "anonymous"
+            },
+
+            dotsOptions: {
+                color: color,
+                type: dotStyle.value
+            },
+
+            backgroundOptions: {
+                color: background
+            },
+
+            cornersSquareOptions: {
+                color: color,
+                type: cornerStyle.value
+            },
+
+            cornersDotOptions: {
+                color: color,
+                type: "dot"
+            }
+
+        });
+
+        currentQR.append(qrResult);
+
+        showMessage(
+            "Custom QR generated successfully!",
+            "#43876a"
+        );
+
+        previewText.textContent =
+            "Your branded QR code is ready.";
+
+        downloadBtn.disabled = false;
+
+        // SAVE TO HISTORY
+        saveQRHistory(text, qrType.value);
+
+    } catch (error) {
+
+        console.error("QR Generation Error:", error);
+
+        currentQR = null;
+
+        showMessage(
+            "Unable to generate QR code.",
+            "#dc5555"
+        );
+
+        downloadBtn.disabled = true;
+
+    }
+
+}
+
+
+/* =========================================
+   10. GENERATE BUTTON
+========================================= */
+
+generateBtn.addEventListener("click", generateQR);
+
+
+/* =========================================
+   11. DOWNLOAD QR CODE
+========================================= */
+
+downloadBtn.addEventListener("click", function () {
+
+    if (!currentQR) return;
+
+    const format = downloadFormat.value;
+
+    currentQR.download({
+
+        name: "QR-Studio",
+        extension: format
+
+    });
+
+});
+
+
+/* =========================================
+   12. UPDATE QR DESIGN
+========================================= */
+
+function updateQRDesign() {
+
+    if (!currentQR) return;
+
+    currentQR.update({
+
+        width: Number(qrSize.value),
+        height: Number(qrSize.value),
+
+        dotsOptions: {
+            color: qrColor.value,
+            type: dotStyle.value
+        },
+
+        backgroundOptions: {
+            color: qrBackground.value
+        },
+
+        cornersSquareOptions: {
+            color: qrColor.value,
+            type: cornerStyle.value
+        },
+
+        cornersDotOptions: {
+            color: qrColor.value,
+            type: "dot"
+        }
+
+    });
+
+}
+
+
+/* =========================================
+   13. DESIGN EVENTS
+========================================= */
+
+qrColor.addEventListener("input", updateQRDesign);
+
+qrBackground.addEventListener("input", updateQRDesign);
+
+dotStyle.addEventListener("change", updateQRDesign);
+
+cornerStyle.addEventListener("change", updateQRDesign);
+
+qrSize.addEventListener("change", updateQRDesign);
+
+qrText.addEventListener("input", function () {
+
+    message.textContent = "";
+
+});
+
+
+/* =========================================
+   14. DESIGN TEMPLATES
+========================================= */
+
+const templates = {
+
+    default: {
+        foreground: "#111111",
+        background: "#ffffff",
+        dots: "square",
+        corners: "square"
+    },
+
+    ocean: {
+        foreground: "#245B83",
+        background: "#F0F7FA",
+        dots: "rounded",
+        corners: "extra-rounded"
+    },
+
+    forest: {
+        foreground: "#285943",
+        background: "#F1F6F1",
+        dots: "classy",
+        corners: "extra-rounded"
+    },
+
+    royal: {
+        foreground: "#554477",
+        background: "#F5F1FA",
+        dots: "dots",
+        corners: "dot"
+    },
+
+    minimal: {
+        foreground: "#41464D",
+        background: "#FFFFFF",
+        dots: "square",
+        corners: "square"
+    },
+
+    sunset: {
+        foreground: "#A44F37",
+        background: "#FFF5EE",
+        dots: "rounded",
+        corners: "extra-rounded"
+    }
+
+};
+
+
+/* =========================================
+   15. APPLY TEMPLATE
+========================================= */
+
+qrTemplate.addEventListener("change", function () {
+
+    const selected = templates[qrTemplate.value];
+
+    if (!selected) return;
+
+    qrColor.value = selected.foreground;
+
+    qrBackground.value = selected.background;
+
+    dotStyle.value = selected.dots;
+
+    cornerStyle.value = selected.corners;
+
+    updateQRDesign();
+
+});
+
+
+/* =========================================
+   16. HISTORY - GET DATA
+========================================= */
+
+function getQRHistory() {
+
+    try {
+
+        const historyData = JSON.parse(
+            localStorage.getItem(HISTORY_KEY)
+        );
+
+        return Array.isArray(historyData) ? historyData : [];
+
+    } catch (error) {
+
+        console.error("History read error:", error);
+        return [];
+
+    }
+
+}
+
+
+/* =========================================
+   17. HISTORY - SAVE QR
+========================================= */
+
+function saveQRHistory(text, type) {
+
+    const historyData = getQRHistory();
+
+    const newQR = {
+
+        id: Date.now(),
+
+        text: text,
+
+        type: type,
+
+        color: qrColor.value,
+
+        background: qrBackground.value,
+
+        dots: dotStyle.value,
+
+        corners: cornerStyle.value,
+
+        size: qrSize.value,
+
+        template: qrTemplate.value,
+
+        logoText: logoText.value.trim(),
+
+        date: new Date().toLocaleString()
+
+    };
+
+    historyData.unshift(newQR);
+
+    // Maximum 20 QR codes
+    const limitedHistory = historyData.slice(0, 20);
+
+    try {
+
+        localStorage.setItem(
+            HISTORY_KEY,
+            JSON.stringify(limitedHistory)
+        );
+
+        renderHistory();
+
+    } catch (error) {
+
+        console.error("History save error:", error);
+
+        showMessage(
+            "QR generated, but could not save history.",
+            "#dc5555"
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   18. HISTORY - RENDER
+========================================= */
+
+function renderHistory() {
+
+    const historyData = getQRHistory();
+
+    historyList.innerHTML = "";
+
+    // Dashboard count
+    if (totalQRCount) {
+
+        totalQRCount.textContent = historyData.length;
+
+    }
+
+    if (historyData.length === 0) {
+
+        const emptyMessage = document.createElement("p");
+
+        emptyMessage.className = "empty-history";
+
+        emptyMessage.textContent =
+            "No QR codes generated yet.";
+
+        historyList.appendChild(emptyMessage);
+
+        return;
+
+    }
+
+    historyData.forEach(function (item) {
+
+        const historyItem = document.createElement("div");
+
+        historyItem.className = "history-item";
+
+        const historyInfo = document.createElement("div");
+
+        historyInfo.className = "history-info";
+
+        const title = document.createElement("h4");
+
+        title.textContent = item.text;
+
+        title.title = item.text;
+
+        const type = document.createElement("p");
+
+        type.textContent =
+            "Type: " + item.type.toUpperCase();
+
+        const date = document.createElement("small");
+
+        date.textContent = item.date;
+
+        historyInfo.appendChild(title);
+
+        historyInfo.appendChild(type);
+
+        historyInfo.appendChild(date);
+
+
+        // ACTION BUTTONS
+
+        const actions = document.createElement("div");
+
+        actions.className = "history-actions";
+
+
+        const reuseButton = document.createElement("button");
+
+        reuseButton.type = "button";
+
+        reuseButton.textContent = "Reuse";
+
+        reuseButton.addEventListener("click", function () {
+
+            reuseQR(item.id);
+
+        });
+
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", function () {
+
+            deleteQRHistory(item.id);
+
+        });
+
+
+        actions.appendChild(reuseButton);
+
+        actions.appendChild(deleteButton);
+
+
+        historyItem.appendChild(historyInfo);
+
+        historyItem.appendChild(actions);
+
+        historyList.appendChild(historyItem);
+
+    });
+
+}
+
+
+/* =========================================
+   19. HISTORY - REUSE QR
+========================================= */
+
+function reuseQR(id) {
+
+    const historyData = getQRHistory();
+
+    const item = historyData.find(function (qr) {
+
+        return qr.id === id;
+
+    });
+
+    if (!item) return;
+
+    qrText.value = item.text;
+
+    qrType.value = item.type;
+
+    qrColor.value = item.color;
+
+    qrBackground.value = item.background;
+
+    dotStyle.value = item.dots;
+
+    cornerStyle.value = item.corners;
+
+    qrSize.value = item.size;
+
+    qrTemplate.value = item.template || "default";
+
+    logoText.value = item.logoText || "";
+
+    // Uploaded image is not stored in history
+    uploadedLogo = null;
+
+    logoUpload.value = "";
+
+    showPage("generator");
+
+    generateQR();
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+}
+
+
+/* =========================================
+   20. HISTORY - DELETE ONE QR
+========================================= */
+
+function deleteQRHistory(id) {
+
+    const historyData = getQRHistory();
+
+    const updatedHistory = historyData.filter(function (item) {
+
+        return item.id !== id;
+
+    });
+
+    localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(updatedHistory)
+    );
+
+    renderHistory();
+
+}
+
+
+/* =========================================
+   21. HISTORY - CLEAR ALL
+========================================= */
+
+clearHistoryBtn.addEventListener("click", function () {
+
+    const historyData = getQRHistory();
+
+    if (historyData.length === 0) return;
+
+    const confirmDelete = confirm(
+        "Are you sure you want to delete all QR history?"
+    );
+
+    if (!confirmDelete) return;
+
+    localStorage.removeItem(HISTORY_KEY);
+
+    renderHistory();
+
+});
+
+
+/* =========================================
+   22. PAGE NAVIGATION
+========================================= */
+
+const pageInformation = {
+
+    dashboard: {
+
+        title: "Dashboard",
+
+        subtitle: "Welcome to your QR Studio workspace."
+
+    },
+
+    generator: {
+
+        title: "QR Generator",
+
+        subtitle: "Create and customize your QR codes."
+
+    },
+
+    history: {
+
+        title: "QR History",
+
+        subtitle: "View and manage your previously generated QR codes."
+
+    }
+
+};
+
+
+function showPage(pageName) {
+
+    if (!pageInformation[pageName]) return;
+
+    // Hide all pages
+    pages.forEach(function (page) {
+
+        page.hidden = true;
+
+    });
+
+
+    // Show selected page
+    const selectedPage = document.getElementById(pageName);
+
+    if (!selectedPage) return;
+
+    selectedPage.hidden = false;
+
+
+    // Update sidebar active state
+    navLinks.forEach(function (link) {
+
+        const isActive = link.dataset.page === pageName;
+
+        link.classList.toggle("active", isActive);
+
+        if (isActive) {
+
+            link.setAttribute("aria-current", "page");
+
+        } else {
+
+            link.removeAttribute("aria-current");
+
+        }
+
+    });
+
+
+    // Update topbar
+    pageTitle.textContent =
+        pageInformation[pageName].title;
+
+    pageSubtitle.textContent =
+        pageInformation[pageName].subtitle;
+
+
+    // Update URL
+    history.replaceState(null, "", "#" + pageName);
+
+    // Refresh history when opened
+    if (pageName === "history") {
+
+        renderHistory();
+
+    }
+
+    if (pageName === "dashboard") {
+
+        renderHistory();
+
+    }
+
+}
+
+
+/* =========================================
+   23. SIDEBAR NAVIGATION EVENTS
+========================================= */
+
+navLinks.forEach(function (link) {
+
+    link.addEventListener("click", function (event) {
+
+        event.preventDefault();
+
+        const pageName = this.dataset.page;
+
+        showPage(pageName);
+
+    });
+
+});
+
+
+/* =========================================
+   24. DASHBOARD GENERATOR BUTTON
+========================================= */
+
+if (openGeneratorBtn) {
+
+    openGeneratorBtn.addEventListener("click", function () {
+
+        showPage("generator");
+
+    });
+
+}
+
+
+/* =========================================
+   25. INITIALIZE APPLICATION
+========================================= */
+
+// Load history on startup
+renderHistory();
+
+// Open correct page on refresh
+const initialPage = window.location.hash.replace("#", "");
+
+if (pageInformation[initialPage]) {
+
+    showPage(initialPage);
+
+} else {
+
+    showPage("dashboard");
+
+}
+
+
+
+
+/* =========================================
+   MYQR INTRO ANIMATION
+========================================= */
+
+window.addEventListener("load", function () {
+    const introScreen = document.getElementById("introScreen");
+
+    setTimeout(function () {
+        if (introScreen) {
+            introScreen.remove();
+        }
+    }, 5500);
+});
+

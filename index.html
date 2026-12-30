@@ -1,0 +1,179 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create, customize and download free QR codes online with MyQR. Generate QR codes for websites, text, WhatsApp, phone numbers and email. No subscription or hidden charges.">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MyQR - Free Unlimited QR Code Generator">
+<meta property="og:description" content="Create, customize and download beautiful QR codes for free with MyQR.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MyQR - Free QR Code Generator">
+<meta name="twitter:description" content="Create and customize unlimited QR codes for free.">
+    <meta name="theme-color" content="#f5f6f8">
+    <title>MyQR - Free Unlimited QR Code Generator</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- MYQR INTRO ANIMATION -->
+    <div class="intro-screen" id="introScreen">
+        <div class="intro-logo">
+            <div class="logo-mark">
+                <span class="logo-piece piece-one"></span>
+                <span class="logo-piece piece-two"></span>
+                <span class="logo-piece piece-three"></span>
+                <span class="logo-piece piece-four"></span>
+                <span class="logo-piece piece-five"></span>
+            </div>
+            <h1 class="intro-wordmark">My<span>QR</span></h1>
+        </div>
+        <p class="intro-tagline">CREATE. CUSTOMIZE. CONNECT.</p>
+<p class="intro-credit">Designed &amp; Developed by</p>
+<strong class="intro-name">Ruturaj Ravsaheb Mistary</strong>
+    </div>
+
+    <div class="app">
+        <main class="main">
+
+            <header class="topbar">
+                <div class="brand">
+                    <h2>◈ MyQR</h2>
+                    <p>Create and customize your QR codes.</p>
+                </div>
+                <div class="status">● All Systems Ready</div>
+            </header>
+
+            <section class="page-section generator" id="generator">
+
+                <div class="input-section">
+                    <h3>Generate QR Code</h3>
+                    <p>Enter your content and customize your QR code.</p>
+
+                    <label for="qrType">QR Code Type</label>
+                    <select id="qrType">
+                        <option value="text">Website / Text</option>
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="phone">Phone Number</option>
+                        <option value="email">Email</option>
+                    </select>
+
+                    <label for="qrText">Your text or URL</label>
+                    <textarea id="qrText" placeholder="Enter URL, text or contact information..."></textarea>
+
+                    <div class="design-controls">
+                        <h3>Customize Your QR</h3>
+
+                        <label for="qrTemplate">Choose QR Design Template</label>
+                        <select id="qrTemplate">
+                            <option value="default">Classic Black</option>
+                            <option value="ocean">Ocean Blue</option>
+                            <option value="forest">Forest Green</option>
+                            <option value="royal">Royal Purple</option>
+                            <option value="minimal">Minimal Grey</option>
+                            <option value="sunset">Warm Sunset</option>
+                        </select>
+
+                        <label for="qrColor">QR Foreground Color</label>
+                        <input type="color" id="qrColor" value="#26374A">
+
+                        <label for="qrBackground">Background Color</label>
+                        <input type="color" id="qrBackground" value="#FFFFFF">
+
+                        <label for="dotStyle">QR Pattern Style</label>
+                        <select id="dotStyle">
+                            <option value="square">Square</option>
+                            <option value="rounded">Rounded</option>
+                            <option value="dots">Dots</option>
+                            <option value="classy">Classy</option>
+                            <option value="classy-rounded">Classy Rounded</option>
+                            <option value="extra-rounded">Extra Rounded</option>
+                        </select>
+
+                        <label for="cornerStyle">Corner Style</label>
+                        <select id="cornerStyle">
+                            <option value="square">Square</option>
+                            <option value="dot">Dot</option>
+                            <option value="extra-rounded">Rounded</option>
+                        </select>
+
+                        <label for="qrSize">QR Code Size</label>
+                        <select id="qrSize">
+                            <option value="180">Small - 180px</option>
+                            <option value="220" selected>Medium - 220px</option>
+                            <option value="300">Large - 300px</option>
+                            <option value="400">Extra Large - 400px</option>
+                        </select>
+                    </div>
+
+                    <div class="branding-controls">
+                        <h3>Center Branding</h3>
+
+                        <label for="logoText">Add Name or Initials</label>
+                        <input type="text" id="logoText" placeholder="Example: RM or AlphaX" maxlength="12">
+
+                        <label for="logoUpload">Upload Logo or Photo</label>
+                        <input type="file" id="logoUpload" accept="image/png,image/jpeg,image/webp">
+
+                        <button type="button" id="removeLogoBtn">Remove Center Branding</button>
+
+                        <p class="branding-note">Upload PNG, JPG or WebP image.</p>
+                    </div>
+
+                    <button type="button" id="generateBtn">Generate QR Code →</button>
+                    <p id="message" aria-live="polite"></p>
+                </div>
+
+                <div class="preview-section">
+                    <h3>Live Preview</h3>
+
+                    <div class="qr-box">
+                        <div id="qrResult">
+                            <div class="placeholder">◈</div>
+                        </div>
+                    </div>
+
+                    <p id="previewText">Your QR code will appear here.</p>
+
+                    <label for="downloadFormat">Download Format</label>
+                    <select id="downloadFormat">
+                        <option value="png">PNG Image</option>
+                        <option value="svg">SVG Vector</option>
+                    </select>
+
+                    <button type="button" id="downloadBtn" disabled>↓ Download QR Code</button>
+                </div>
+
+            </section>
+
+            <footer class="myqr-footer">
+    <div class="footer-brand">◈ MyQR</div>
+    <p class="footer-tagline">CREATE. CUSTOMIZE. CONNECT.</p>
+
+    <h3>100% FREE. FOREVER.</h3>
+    <p>Generate unlimited QR codes. No subscription. No hidden charges.</p>
+
+    <div class="footer-divider"></div>
+
+    <small>Designed &amp; Developed by</small>
+    <strong>Ruturaj Ravsaheb Mistary</strong>
+
+    <small>© 2026 MyQR. All rights reserved.</small>
+</footer>
+
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
+
+
+
+
+
